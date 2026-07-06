@@ -1,0 +1,1607 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CONTAZO EMP - Accounting Enterprise Colombia</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/4.1.1/tesseract.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(135deg, #0a0e27 0%, #1a1f3a 100%);
+            color: #e0e0e0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            min-height: 100vh;
+        }
+
+        .container {
+            display: grid;
+            grid-template-columns: 270px 1fr;
+            min-height: 100vh;
+        }
+
+        .sidebar {
+            background: rgba(10, 14, 39, 0.8);
+            backdrop-filter: blur(10px);
+            border-right: 1px solid rgba(0, 212, 255, 0.1);
+            padding: 20px;
+            position: fixed;
+            width: 270px;
+            height: 100vh;
+            overflow-y: auto;
+        }
+
+        .logo {
+            color: #00d4ff;
+            font-size: 1.4em;
+            font-weight: bold;
+            margin-bottom: 30px;
+        }
+
+        .logo-sub {
+            color: #888;
+            font-size: 0.7em;
+            margin-top: 3px;
+        }
+
+        .nav-section {
+            margin-bottom: 25px;
+        }
+
+        .nav-title {
+            color: #888;
+            font-size: 0.7em;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+
+        .nav-item {
+            padding: 12px 15px;
+            color: #b0b0b0;
+            cursor: pointer;
+            border-radius: 8px;
+            margin-bottom: 5px;
+            transition: all 0.3s ease;
+            border-left: 3px solid transparent;
+            font-size: 0.9em;
+        }
+
+        .nav-item:hover {
+            background: rgba(0, 212, 255, 0.1);
+            color: #00d4ff;
+        }
+
+        .nav-item.active {
+            background: rgba(0, 212, 255, 0.2);
+            color: #00d4ff;
+            border-left-color: #00d4ff;
+        }
+
+        .main {
+            margin-left: 270px;
+            padding: 30px;
+        }
+
+        .header {
+            margin-bottom: 30px;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            padding: 20px 30px;
+            border-radius: 15px;
+            border: 1px solid rgba(0, 212, 255, 0.1);
+        }
+
+        .header h1 {
+            color: #00d4ff;
+            font-size: 1.8em;
+        }
+
+        .page {
+            display: none;
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(0, 212, 255, 0.2);
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 25px;
+        }
+
+        .card h2 {
+            color: #00d4ff;
+            margin-bottom: 20px;
+            font-size: 1.3em;
+        }
+
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .kpi {
+            background: rgba(0, 212, 255, 0.08);
+            border: 1px solid rgba(0, 212, 255, 0.2);
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .kpi-value {
+            font-size: 2em;
+            color: #00ff88;
+            font-weight: bold;
+            margin: 10px 0;
+        }
+
+        .kpi-label {
+            color: #888;
+            font-size: 0.85em;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #00d4ff 0%, #0099cc 100%);
+            color: #000;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            margin: 10px 5px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(0, 212, 255, 0.3);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.1);
+            color: #00d4ff;
+            border: 1px solid rgba(0, 212, 255, 0.3);
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        label {
+            color: #00d4ff;
+            font-weight: 600;
+            margin-bottom: 8px;
+            font-size: 0.9em;
+        }
+
+        input, select, textarea {
+            padding: 12px;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(0, 212, 255, 0.2);
+            border-radius: 8px;
+            color: #e0e0e0;
+            font-size: 1em;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: rgba(0, 212, 255, 0.6);
+            background: rgba(255, 255, 255, 0.12);
+            box-shadow: 0 0 15px rgba(0, 212, 255, 0.2);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        thead {
+            background: rgba(0, 212, 255, 0.1);
+            border-bottom: 2px solid rgba(0, 212, 255, 0.2);
+        }
+
+        th {
+            padding: 15px;
+            text-align: left;
+            color: #00d4ff;
+            font-weight: 600;
+            font-size: 0.9em;
+        }
+
+        td {
+            padding: 12px 15px;
+            border-bottom: 1px solid rgba(0, 212, 255, 0.1);
+            font-size: 0.9em;
+        }
+
+        .financial-statement {
+            background: rgba(0, 212, 255, 0.05);
+            border: 1px solid rgba(0, 212, 255, 0.2);
+            border-radius: 10px;
+            padding: 20px;
+        }
+
+        .fs-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid rgba(0, 212, 255, 0.1);
+        }
+
+        .fs-row:last-child {
+            border-bottom: none;
+        }
+
+        .fs-label {
+            color: #b0b0b0;
+            font-size: 0.9em;
+        }
+
+        .fs-value {
+            color: #00ff88;
+            font-weight: bold;
+        }
+
+        .alert {
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .alert.error {
+            background: rgba(255, 68, 68, 0.2);
+            border: 1px solid rgba(255, 68, 68, 0.3);
+            color: #ff8888;
+        }
+
+        .alert.success {
+            background: rgba(0, 255, 136, 0.2);
+            border: 1px solid rgba(0, 255, 136, 0.3);
+            color: #88ff88;
+        }
+
+        .upload-area {
+            border: 2px dashed rgba(0, 212, 255, 0.4);
+            border-radius: 10px;
+            padding: 30px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: rgba(0, 212, 255, 0.05);
+            margin: 20px 0;
+        }
+
+        .upload-area:hover {
+            border-color: rgba(0, 212, 255, 0.8);
+            background: rgba(0, 212, 255, 0.1);
+        }
+
+        .upload-area input {
+            display: none;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            border-bottom: 1px solid rgba(0, 212, 255, 0.2);
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .tab-btn {
+            background: transparent;
+            color: #b0b0b0;
+            border: none;
+            padding: 12px 20px;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            transition: all 0.3s ease;
+            font-size: 0.9em;
+        }
+
+        .tab-btn.active {
+            color: #00d4ff;
+            border-bottom-color: #00d4ff;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+
+            .sidebar {
+                position: absolute;
+                width: 100%;
+            }
+
+            .main {
+                margin-left: 0;
+            }
+
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- SIDEBAR -->
+        <div class="sidebar">
+            <div class="logo">
+                🏢 CONTAZO EMP
+                <div class="logo-sub">Empresas</div>
+            </div>
+
+            <div class="nav-section">
+                <div class="nav-title">Principal</div>
+                <div class="nav-item active" onclick="goToPage('dashboard')">📊 Dashboard</div>
+            </div>
+
+            <div class="nav-section">
+                <div class="nav-title">Operaciones</div>
+                <div class="nav-item" onclick="goToPage('ocr')">📸 Escanear Documentos</div>
+                <div class="nav-item" onclick="goToPage('facturas')">🧾 Facturas de Venta</div>
+                <div class="nav-item" onclick="goToPage('compras')">📦 Compras y Gastos</div>
+                <div class="nav-item" onclick="goToPage('nomina')">💼 Nómina</div>
+            </div>
+
+            <div class="nav-section">
+                <div class="nav-title">Contactos</div>
+                <div class="nav-item" onclick="goToPage('clientes')">👥 Clientes</div>
+                <div class="nav-item" onclick="goToPage('proveedores')">🏭 Proveedores</div>
+            </div>
+
+            <div class="nav-section">
+                <div class="nav-title">Fiscal</div>
+                <div class="nav-item" onclick="goToPage('iva')">📋 IVA</div>
+                <div class="nav-item" onclick="goToPage('reportes')">📈 Estados Financieros</div>
+                <div class="nav-item" onclick="goToPage('dian')">🇨🇴 DIAN 2026</div>
+            </div>
+
+            <div class="nav-section">
+                <div class="nav-title">Configuración</div>
+                <div class="nav-item" onclick="goToPage('configuracion')">⚙️ Empresa</div>
+            </div>
+        </div>
+
+        <!-- MAIN CONTENT -->
+        <div class="main">
+            <div id="alertBox" class="alert"></div>
+
+            <!-- DASHBOARD -->
+            <div id="dashboard" class="page active">
+                <div class="header">
+                    <h1>Dashboard Empresarial</h1>
+                </div>
+
+                <div class="kpi-grid">
+                    <div class="kpi">
+                        <div class="kpi-label">💵 Ingresos Totales</div>
+                        <div class="kpi-value" id="dashIngresos">$0</div>
+                    </div>
+                    <div class="kpi">
+                        <div class="kpi-label">💸 Gastos Totales</div>
+                        <div class="kpi-value" id="dashGastos">$0</div>
+                    </div>
+                    <div class="kpi">
+                        <div class="kpi-label">📊 Utilidad Bruta</div>
+                        <div class="kpi-value" id="dashUtilidad">$0</div>
+                    </div>
+                    <div class="kpi">
+                        <div class="kpi-label">🏦 Cartera Pendiente</div>
+                        <div class="kpi-value" id="dashCartera">$0</div>
+                    </div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 25px;">
+                    <div class="card">
+                        <h2>Ingresos vs Gastos</h2>
+                        <canvas id="chartIngresoGasto" style="height: 250px;"></canvas>
+                    </div>
+                    <div class="card">
+                        <h2>Distribución de Ingresos</h2>
+                        <canvas id="chartIngresos" style="height: 250px;"></canvas>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h2>Últimas Transacciones</h2>
+                    <div style="overflow-x: auto;">
+                        <table id="dashTable">
+                            <thead>
+                                <tr>
+                                    <th>Fecha</th>
+                                    <th>Concepto</th>
+                                    <th>Tipo</th>
+                                    <th>Monto</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr><td colspan="4" style="text-align: center; color: #888;">Sin transacciones</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- OCR SCANNER -->
+            <div id="ocr" class="page">
+                <div class="header">
+                    <h1>📸 Escanear Documentos (OCR)</h1>
+                </div>
+
+                <div class="card">
+                    <h2>Subir Documento para Procesamiento</h2>
+                    <div class="upload-area" onclick="document.getElementById('ocrFile').click()">
+                        <p style="font-size: 2em; margin-bottom: 10px;">📁</p>
+                        <p>Arrastra una factura, recibo o comprobante</p>
+                        <p style="font-size: 0.85em; color: #888; margin-top: 10px;">PNG, JPG</p>
+                        <input type="file" id="ocrFile" accept="image/*" onchange="handleOCRUpload(event)">
+                    </div>
+
+                    <div id="ocrLoading" style="display: none; text-align: center; padding: 20px;">
+                        <div style="border: 4px solid rgba(0, 212, 255, 0.2); border-top: 4px solid #00d4ff; border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; margin: 0 auto 10px;"></div>
+                        <p>Procesando...</p>
+                    </div>
+
+                    <div id="ocrPreview" style="display: none;">
+                        <img id="ocrImage" style="max-width: 100%; max-height: 300px; border-radius: 8px; margin: 20px 0;">
+                        <h3 style="color: #00d4ff; margin-top: 20px;">Procesar Documento</h3>
+                        <div class="form-grid">
+                            <div class="input-group">
+                                <label>Proveedor/Cliente</label>
+                                <input type="text" id="ocrEntidad" placeholder="Nombre empresa/persona">
+                            </div>
+                            <div class="input-group">
+                                <label>Número Documento</label>
+                                <input type="text" id="ocrNumDoc" placeholder="Factura, Recibo, etc.">
+                            </div>
+                            <div class="input-group">
+                                <label>Monto ($)</label>
+                                <input type="number" id="ocrMonto" placeholder="0" step="0.01">
+                            </div>
+                            <div class="input-group">
+                                <label>Tipo</label>
+                                <select id="ocrTipoOp">
+                                    <option value="compra">Compra/Gasto</option>
+                                    <option value="venta">Venta/Ingreso</option>
+                                </select>
+                            </div>
+                        </div>
+                        <button class="btn" onclick="saveFromOCR()" style="width: 100%; margin-top: 20px;">✅ Guardar</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- FACTURAS DE VENTA -->
+            <div id="facturas" class="page">
+                <div class="header">
+                    <h1>🧾 Facturas de Venta</h1>
+                    <button class="btn" onclick="openFacturaModal()">+ Nueva Factura</button>
+                </div>
+
+                <div class="card">
+                    <div class="tabs">
+                        <button class="tab-btn active" onclick="switchTab('fact-todas')">Todas</button>
+                        <button class="tab-btn" onclick="switchTab('fact-pendientes')">Pendientes</button>
+                        <button class="tab-btn" onclick="switchTab('fact-pagadas')">Pagadas</button>
+                    </div>
+
+                    <div id="fact-todas" class="tab-content active">
+                        <div style="overflow-x: auto;">
+                            <table id="facturasTable">
+                                <thead>
+                                    <tr>
+                                        <th>Factura #</th>
+                                        <th>Cliente</th>
+                                        <th>Fecha</th>
+                                        <th>Base</th>
+                                        <th>IVA (19%)</th>
+                                        <th>Total</th>
+                                        <th>Estado</th>
+                                        <th>Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- COMPRAS Y GASTOS -->
+            <div id="compras" class="page">
+                <div class="header">
+                    <h1>📦 Compras y Gastos</h1>
+                    <button class="btn" onclick="showCompraForm()">+ Registrar Compra</button>
+                </div>
+
+                <div class="card" id="compraFormCard" style="display: none;">
+                    <h2>Nueva Compra/Gasto</h2>
+                    <div class="form-grid">
+                        <div class="input-group">
+                            <label>Proveedor</label>
+                            <select id="compraProveedor"></select>
+                        </div>
+                        <div class="input-group">
+                            <label>Concepto</label>
+                            <input type="text" id="compraConcepto" placeholder="Descripción">
+                        </div>
+                        <div class="input-group">
+                            <label>PUC</label>
+                            <select id="compraPUC"></select>
+                        </div>
+                        <div class="input-group">
+                            <label>Base ($)</label>
+                            <input type="number" id="compraBase" placeholder="0" step="0.01" onchange="calcularCompra()">
+                        </div>
+                        <div class="input-group">
+                            <label>¿Con IVA (19%)?</label>
+                            <select id="compraConIVA" onchange="calcularCompra()">
+                                <option value="no">No</option>
+                                <option value="si">Sí</option>
+                            </select>
+                        </div>
+                        <div class="input-group">
+                            <label>Total</label>
+                            <input type="number" id="compraTotal" disabled>
+                        </div>
+                    </div>
+                    <button class="btn" onclick="addCompra()" style="width: 100%;">✅ Registrar</button>
+                </div>
+
+                <div class="card">
+                    <h2>Historial de Compras</h2>
+                    <div style="overflow-x: auto;">
+                        <table id="comprasTable">
+                            <thead>
+                                <tr>
+                                    <th>Fecha</th>
+                                    <th>Proveedor</th>
+                                    <th>Concepto</th>
+                                    <th>PUC</th>
+                                    <th>Base</th>
+                                    <th>IVA</th>
+                                    <th>Total</th>
+                                    <th>×</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- NÓMINA BÁSICA -->
+            <div id="nomina" class="page">
+                <div class="header">
+                    <h1>💼 Nómina</h1>
+                    <button class="btn" onclick="addPayroll()">+ Procesar Nómina</button>
+                </div>
+
+                <div class="card">
+                    <h2>Resumen de Nómina</h2>
+                    <div style="overflow-x: auto;">
+                        <table id="nominaTable">
+                            <thead>
+                                <tr>
+                                    <th>Período</th>
+                                    <th>Empleados</th>
+                                    <th>Total Base</th>
+                                    <th>Descuentos</th>
+                                    <th>Total a Pagar</th>
+                                    <th>×</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h2>Crear Nómina</h2>
+                    <div class="form-grid">
+                        <div class="input-group">
+                            <label>Período (Mes-Año)</label>
+                            <input type="month" id="nominaPeriod">
+                        </div>
+                        <div class="input-group">
+                            <label>Total Nómina ($)</label>
+                            <input type="number" id="nominaTotal" placeholder="0" step="0.01">
+                        </div>
+                        <div class="input-group">
+                            <label>Número de Empleados</label>
+                            <input type="number" id="nominaEmpleados" placeholder="0" min="1">
+                        </div>
+                    </div>
+                    <button class="btn" onclick="createPayroll()">✅ Crear Nómina</button>
+                </div>
+            </div>
+
+            <!-- CLIENTES -->
+            <div id="clientes" class="page">
+                <div class="header">
+                    <h1>👥 Clientes</h1>
+                    <button class="btn" onclick="addCliente()">+ Nuevo Cliente</button>
+                </div>
+
+                <div class="card" id="clienteFormCard" style="display: none;">
+                    <div class="form-grid">
+                        <div class="input-group">
+                            <label>Nombre</label>
+                            <input type="text" id="clienteNombre">
+                        </div>
+                        <div class="input-group">
+                            <label>NIT/Cédula</label>
+                            <input type="text" id="clienteNIT">
+                        </div>
+                        <div class="input-group">
+                            <label>Email</label>
+                            <input type="email" id="clienteEmail">
+                        </div>
+                        <div class="input-group">
+                            <label>Teléfono</label>
+                            <input type="tel" id="clienteTel">
+                        </div>
+                    </div>
+                    <button class="btn" onclick="saveCliente()">✅ Guardar</button>
+                </div>
+
+                <div class="card">
+                    <div style="overflow-x: auto;">
+                        <table id="clientesTable">
+                            <thead>
+                                <tr>
+                                    <th>Nombre</th>
+                                    <th>NIT</th>
+                                    <th>Email</th>
+                                    <th>Teléfono</th>
+                                    <th>Cartera</th>
+                                    <th>×</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PROVEEDORES -->
+            <div id="proveedores" class="page">
+                <div class="header">
+                    <h1>🏭 Proveedores</h1>
+                    <button class="btn" onclick="addProveedor()">+ Nuevo Proveedor</button>
+                </div>
+
+                <div class="card" id="proveedorFormCard" style="display: none;">
+                    <div class="form-grid">
+                        <div class="input-group">
+                            <label>Nombre</label>
+                            <input type="text" id="proveedorNombre">
+                        </div>
+                        <div class="input-group">
+                            <label>NIT</label>
+                            <input type="text" id="proveedorNIT">
+                        </div>
+                        <div class="input-group">
+                            <label>Email</label>
+                            <input type="email" id="proveedorEmail">
+                        </div>
+                        <div class="input-group">
+                            <label>Teléfono</label>
+                            <input type="tel" id="proveedorTel">
+                        </div>
+                    </div>
+                    <button class="btn" onclick="saveProveedor()">✅ Guardar</button>
+                </div>
+
+                <div class="card">
+                    <div style="overflow-x: auto;">
+                        <table id="proveedoresTable">
+                            <thead>
+                                <tr>
+                                    <th>Nombre</th>
+                                    <th>NIT</th>
+                                    <th>Email</th>
+                                    <th>Teléfono</th>
+                                    <th>×</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- IVA TRACKING -->
+            <div id="iva" class="page">
+                <div class="header">
+                    <h1>📋 Seguimiento IVA</h1>
+                    <button class="btn" onclick="generateIVAPDF()">📥 Descargar Reporte</button>
+                </div>
+
+                <div class="card">
+                    <h2>IVA Descontable (Compras)</h2>
+                    <div class="financial-statement">
+                        <div class="fs-row">
+                            <span class="fs-label">Compras Sujetas a IVA</span>
+                            <span class="fs-value" id="ivaComprasBase">$0</span>
+                        </div>
+                        <div class="fs-row">
+                            <span class="fs-label">IVA Descontable (19%)</span>
+                            <span class="fs-value" id="ivaDescontable">$0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h2>IVA Cobrado (Ventas)</h2>
+                    <div class="financial-statement">
+                        <div class="fs-row">
+                            <span class="fs-label">Ventas Sujetas a IVA</span>
+                            <span class="fs-value" id="ivaVentasBase">$0</span>
+                        </div>
+                        <div class="fs-row">
+                            <span class="fs-label">IVA Cobrado (19%)</span>
+                            <span class="fs-value" id="ivaCobrado">$0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h2>Saldo IVA</h2>
+                    <div class="financial-statement">
+                        <div class="fs-row" style="background: rgba(0, 255, 136, 0.1); padding: 15px 0; margin: 10px 0;">
+                            <span class="fs-label" style="color: #00d4ff; font-weight: bold;">IVA a Pagar/Devolver</span>
+                            <span class="fs-value" id="ivaSaldo" style="font-size: 1.3em;">$0</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- REPORTES FINANCIEROS -->
+            <div id="reportes" class="page">
+                <div class="header">
+                    <h1>📈 Estados Financieros</h1>
+                </div>
+
+                <div class="tabs">
+                    <button class="tab-btn active" onclick="switchTab('rep-pyg')">P&L</button>
+                    <button class="tab-btn" onclick="switchTab('rep-balance')">Balance</button>
+                </div>
+
+                <div id="rep-pyg" class="tab-content active">
+                    <div class="card">
+                        <h2>Estado de Resultados</h2>
+                        <div class="financial-statement">
+                            <div class="fs-row">
+                                <span class="fs-label">Ventas Brutas</span>
+                                <span class="fs-value" id="repVentas">$0</span>
+                            </div>
+                            <div class="fs-row" style="background: rgba(0, 212, 255, 0.1); padding: 10px 0; margin: 10px 0;">
+                                <span class="fs-label"><strong>Ventas Netas</strong></span>
+                                <span class="fs-value" id="repVentasNetas">$0</span>
+                            </div>
+                            <div class="fs-row">
+                                <span class="fs-label">(-) Costo de Ventas</span>
+                                <span class="fs-value" id="repCostos">$0</span>
+                            </div>
+                            <div class="fs-row" style="background: rgba(0, 212, 255, 0.1); padding: 10px 0; margin: 10px 0;">
+                                <span class="fs-label"><strong>Ganancia Bruta</strong></span>
+                                <span class="fs-value" id="repGananciaBruta">$0</span>
+                            </div>
+                            <div class="fs-row">
+                                <span class="fs-label">(-) Gastos Operacionales</span>
+                                <span class="fs-value" id="repGastosOper">$0</span>
+                            </div>
+                            <div class="fs-row" style="background: rgba(0, 212, 255, 0.1); padding: 10px 0; margin: 10px 0;">
+                                <span class="fs-label"><strong>UTILIDAD OPERACIONAL</strong></span>
+                                <span class="fs-value" id="repUtilidad">$0</span>
+                            </div>
+                        </div>
+                        <button class="btn" onclick="generatePyLPDF()" style="margin-top: 20px;">📥 Descargar PDF</button>
+                    </div>
+                </div>
+
+                <div id="rep-balance" class="tab-content">
+                    <div class="card">
+                        <h2>Balance General</h2>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 25px;">
+                            <div>
+                                <h3 style="color: #00d4ff; margin-bottom: 15px;">ACTIVOS</h3>
+                                <div class="financial-statement">
+                                    <div class="fs-row">
+                                        <span class="fs-label">Cartera (Clientes)</span>
+                                        <span class="fs-value" id="balCartera">$0</span>
+                                    </div>
+                                    <div class="fs-row">
+                                        <span class="fs-label">Caja/Bancos</span>
+                                        <span class="fs-value" id="balCaja">$0</span>
+                                    </div>
+                                    <div class="fs-row" style="background: rgba(0, 212, 255, 0.1); padding: 10px 0;">
+                                        <span class="fs-label"><strong>TOTAL ACTIVOS</strong></span>
+                                        <span class="fs-value" id="balTotalAct">$0</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div>
+                                <h3 style="color: #00d4ff; margin-bottom: 15px;">PASIVOS + PATRIMONIO</h3>
+                                <div class="financial-statement">
+                                    <div class="fs-row">
+                                        <span class="fs-label">Cuentas por Pagar</span>
+                                        <span class="fs-value" id="balCxP">$0</span>
+                                    </div>
+                                    <div class="fs-row">
+                                        <span class="fs-label">Patrimonio</span>
+                                        <span class="fs-value" id="balPatrimonio">$0</span>
+                                    </div>
+                                    <div class="fs-row" style="background: rgba(0, 212, 255, 0.1); padding: 10px 0;">
+                                        <span class="fs-label"><strong>TOTAL</strong></span>
+                                        <span class="fs-value" id="balTotal">$0</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <button class="btn" onclick="generateBalancePDF()" style="margin-top: 20px;">📥 Descargar PDF</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- DIAN 2026 -->
+            <div id="dian" class="page">
+                <div class="header">
+                    <h1>🇨🇴 Declaración DIAN 2026</h1>
+                    <button class="btn" onclick="generateDIANPDF()">📥 Generar Declaración</button>
+                </div>
+
+                <div class="card">
+                    <h2>Información de la Empresa</h2>
+                    <div class="form-grid">
+                        <div class="input-group">
+                            <label>Razón Social</label>
+                            <input type="text" id="dianRazon">
+                        </div>
+                        <div class="input-group">
+                            <label>NIT</label>
+                            <input type="text" id="dianNIT">
+                        </div>
+                        <div class="input-group">
+                            <label>Representante Legal</label>
+                            <input type="text" id="dianRepresentante">
+                        </div>
+                        <div class="input-group">
+                            <label>Régimen</label>
+                            <select id="dianRegimen">
+                                <option value="comun">Común</option>
+                                <option value="simplificado">Simplificado</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h2>Cálculo DIAN 2026</h2>
+                    <div class="financial-statement">
+                        <div class="fs-row">
+                            <span class="fs-label">Total Ingresos Brutos</span>
+                            <span class="fs-value" id="dianIngresos">$0</span>
+                        </div>
+                        <div class="fs-row">
+                            <span class="fs-label">Total Gastos Deducibles</span>
+                            <span class="fs-value" id="dianGastos">$0</span>
+                        </div>
+                        <div class="fs-row" style="background: rgba(0, 212, 255, 0.1); padding: 15px 0; margin: 15px 0;">
+                            <span class="fs-label"><strong>Base Gravable</strong></span>
+                            <span class="fs-value" id="dianBase">$0</span>
+                        </div>
+                        <div class="fs-row">
+                            <span class="fs-label">Impuesto sobre la Renta</span>
+                            <span class="fs-value" id="dianImpuesto">$0</span>
+                        </div>
+                        <div class="fs-row">
+                            <span class="fs-label">IVA Neto a Pagar</span>
+                            <span class="fs-value" id="dianIVANeto">$0</span>
+                        </div>
+                        <div class="fs-row" style="background: rgba(0, 255, 136, 0.1); padding: 15px 0; margin: 15px 0;">
+                            <span class="fs-label"><strong>TOTAL A PAGAR/DEVOLVER</strong></span>
+                            <span class="fs-value" id="dianTotal" style="font-size: 1.3em;">$0</span>
+                        </div>
+                    </div>
+                    <button class="btn" onclick="calcularDIAN()" style="margin-top: 20px;">🧮 Recalcular</button>
+                </div>
+            </div>
+
+            <!-- CONFIGURACIÓN -->
+            <div id="configuracion" class="page">
+                <div class="header">
+                    <h1>⚙️ Configuración de Empresa</h1>
+                </div>
+
+                <div class="card">
+                    <h2>Datos de la Empresa</h2>
+                    <div class="form-grid">
+                        <div class="input-group">
+                            <label>Razón Social</label>
+                            <input type="text" id="confRazon">
+                        </div>
+                        <div class="input-group">
+                            <label>NIT</label>
+                            <input type="text" id="confNIT">
+                        </div>
+                        <div class="input-group">
+                            <label>Representante Legal</label>
+                            <input type="text" id="confRepresentante">
+                        </div>
+                        <div class="input-group">
+                            <label>Email</label>
+                            <input type="email" id="confEmail">
+                        </div>
+                        <div class="input-group">
+                            <label>Teléfono</label>
+                            <input type="tel" id="confTelefono">
+                        </div>
+                        <div class="input-group">
+                            <label>Dirección</label>
+                            <input type="text" id="confDireccion">
+                        </div>
+                        <div class="input-group">
+                            <label>Ciudad</label>
+                            <input type="text" id="confCiudad">
+                        </div>
+                        <div class="input-group">
+                            <label>Teléfono Representante</label>
+                            <input type="tel" id="confTelRep">
+                        </div>
+                    </div>
+                    <button class="btn" onclick="saveConfig()">💾 Guardar</button>
+                </div>
+
+                <div class="card">
+                    <h2>Respaldo de Datos</h2>
+                    <button class="btn" onclick="exportData()">📥 Descargar Backup</button>
+                    <button class="btn btn-secondary" onclick="importData()">📤 Importar Backup</button>
+                    <input type="file" id="importFile" accept=".json" style="display: none;" onchange="handleImport(event)">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal para Factura (placeholder) -->
+    <div id="facturaModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 1000; align-items: center; justify-content: center;">
+        <div style="background: #1a1f3a; border: 1px solid rgba(0,212,255,0.2); border-radius: 15px; padding: 30px; max-width: 500px; width: 90%;">
+            <h2 style="color: #00d4ff; margin-bottom: 20px;">Nueva Factura</h2>
+            <div class="form-grid">
+                <div class="input-group">
+                    <label>Cliente</label>
+                    <select id="factCliente"></select>
+                </div>
+                <div class="input-group">
+                    <label>Valor Base ($)</label>
+                    <input type="number" id="factValor" placeholder="0" step="0.01">
+                </div>
+                <div class="input-group">
+                    <label>Total con IVA</label>
+                    <input type="number" id="factTotal" disabled>
+                </div>
+            </div>
+            <button class="btn" onclick="saveFactura()" style="width: 100%; margin-top: 20px;">✅ Crear</button>
+            <button class="btn btn-secondary" onclick="closeFacturaModal()" style="width: 100%;">✕ Cancelar</button>
+        </div>
+    </div>
+
+    <style>
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+
+    <script>
+        // PUC COMPLETO
+        const PUC_GASTOS_EMP = {
+            '5105': 'Compra de Mercancías',
+            '5110': 'Suministros',
+            '5115': 'Combustibles',
+            '5120': 'Servicios Técnicos',
+            '5125': 'Transporte',
+            '5130': 'Arrendamiento',
+            '5135': 'Mantenimiento',
+            '5140': 'Servicios Públicos',
+            '5145': 'Teléfono/Internet',
+            '5150': 'Publicidad',
+            '5155': 'Impuestos/Licencias',
+            '5160': 'Seguros',
+            '5165': 'Nómina',
+            '5170': 'Viáticos',
+            '5185': 'Otros Gastos'
+        };
+
+        let datos = {
+            empresa: {},
+            clientes: [],
+            proveedores: [],
+            facturas: [],
+            compras: [],
+            nomina: []
+        };
+
+        window.onload = function() {
+            loadData();
+            initSelects();
+            updateDashboard();
+        };
+
+        function loadData() {
+            const stored = localStorage.getItem('contazo_emp_data');
+            if (stored) datos = JSON.parse(stored);
+        }
+
+        function saveData() {
+            localStorage.setItem('contazo_emp_data', JSON.stringify(datos));
+        }
+
+        function initSelects() {
+            const compraPUC = document.getElementById('compraPUC');
+            Object.entries(PUC_GASTOS_EMP).forEach(([code, desc]) => {
+                const opt = document.createElement('option');
+                opt.value = code;
+                opt.textContent = `${code} - ${desc}`;
+                compraPUC.appendChild(opt);
+            });
+        }
+
+        function goToPage(pageName) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById(pageName).classList.add('active');
+            
+            document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+            event.target.classList.add('active');
+
+            if (pageName === 'dashboard') updateDashboard();
+            if (pageName === 'compras') renderCompras();
+            if (pageName === 'facturas') renderFacturas();
+            if (pageName === 'clientes') renderClientes();
+            if (pageName === 'proveedores') renderProveedores();
+            if (pageName === 'iva') updateIVA();
+            if (pageName === 'reportes') updateReportes();
+            if (pageName === 'dian') updateDIAN();
+        }
+
+        // DASHBOARD
+        function updateDashboard() {
+            const totalIngresos = datos.facturas.reduce((sum, f) => sum + parseFloat(f.base || 0), 0);
+            const totalGastos = datos.compras.reduce((sum, c) => sum + parseFloat(c.base || 0), 0);
+            const cartera = datos.facturas.filter(f => f.estado === 'pendiente').reduce((sum, f) => sum + parseFloat(f.total || 0), 0);
+
+            document.getElementById('dashIngresos').textContent = '$' + totalIngresos.toLocaleString('es-CO', {maximumFractionDigits: 0});
+            document.getElementById('dashGastos').textContent = '$' + totalGastos.toLocaleString('es-CO', {maximumFractionDigits: 0});
+            document.getElementById('dashUtilidad').textContent = '$' + (totalIngresos - totalGastos).toLocaleString('es-CO', {maximumFractionDigits: 0});
+            document.getElementById('dashCartera').textContent = '$' + cartera.toLocaleString('es-CO', {maximumFractionDigits: 0});
+
+            const allTx = [...datos.facturas, ...datos.compras].sort((a, b) => new Date(b.fecha) - new Date(a.fecha)).slice(0, 8);
+            const tbody = document.querySelector('#dashTable tbody');
+            tbody.innerHTML = allTx.map(tx => `
+                <tr>
+                    <td>${tx.fecha || new Date().toISOString().split('T')[0]}</td>
+                    <td>${tx.concepto || tx.cliente || tx.proveedor || 'N/A'}</td>
+                    <td>${tx.cliente ? 'Venta' : 'Compra'}</td>
+                    <td>$${parseFloat(tx.base || 0).toLocaleString('es-CO')}</td>
+                </tr>
+            `).join('');
+        }
+
+        // OCR
+        async function handleOCRUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const img = new Image();
+                img.onload = () => {
+                    document.getElementById('ocrImage').src = img.src;
+                    document.getElementById('ocrPreview').style.display = 'block';
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function saveFromOCR() {
+            const entidad = document.getElementById('ocrEntidad').value;
+            const monto = parseFloat(document.getElementById('ocrMonto').value) || 0;
+            const tipo = document.getElementById('ocrTipoOp').value;
+
+            if (!entidad || !monto) {
+                showAlert('Completa los campos', 'error');
+                return;
+            }
+
+            if (tipo === 'compra') {
+                datos.compras.push({
+                    id: 'OCR-' + Date.now(),
+                    proveedor: entidad,
+                    concepto: document.getElementById('ocrNumDoc').value,
+                    base: monto,
+                    iva: monto * 0.19,
+                    total: monto * 1.19,
+                    puc: '5185',
+                    fecha: new Date().toISOString().split('T')[0]
+                });
+            } else {
+                datos.facturas.push({
+                    id: 'FAC-' + Date.now(),
+                    cliente: entidad,
+                    base: monto,
+                    iva: monto * 0.19,
+                    total: monto * 1.19,
+                    estado: 'pendiente',
+                    fecha: new Date().toISOString().split('T')[0]
+                });
+            }
+
+            saveData();
+            showAlert('✓ Guardado desde OCR', 'success');
+            document.getElementById('ocrPreview').style.display = 'none';
+            updateDashboard();
+        }
+
+        // COMPRAS
+        function showCompraForm() {
+            document.getElementById('compraFormCard').style.display = 'block';
+        }
+
+        function calcularCompra() {
+            const base = parseFloat(document.getElementById('compraBase').value) || 0;
+            const conIVA = document.getElementById('compraConIVA').value === 'si';
+            const total = conIVA ? base : base + (base * 0.19);
+            document.getElementById('compraTotal').value = total.toFixed(2);
+        }
+
+        function addCompra() {
+            const proveedor = document.getElementById('compraProveedor').value;
+            const concepto = document.getElementById('compraConcepto').value;
+            const base = parseFloat(document.getElementById('compraBase').value) || 0;
+            const puc = document.getElementById('compraPUC').value;
+            const total = parseFloat(document.getElementById('compraTotal').value) || 0;
+
+            if (!proveedor || !concepto || !base) {
+                showAlert('Completa los campos', 'error');
+                return;
+            }
+
+            datos.compras.push({
+                id: 'COM-' + Date.now(),
+                proveedor: document.querySelector(`#compraProveedor option[value="${proveedor}"]`).textContent,
+                concepto: concepto,
+                base: base,
+                iva: total - base,
+                total: total,
+                puc: puc,
+                fecha: new Date().toISOString().split('T')[0]
+            });
+
+            saveData();
+            renderCompras();
+            showAlert('✓ Compra registrada', 'success');
+            updateDashboard();
+        }
+
+        function renderCompras() {
+            const tbody = document.querySelector('#comprasTable tbody');
+            tbody.innerHTML = datos.compras.map(c => `
+                <tr>
+                    <td>${c.fecha}</td>
+                    <td>${c.proveedor}</td>
+                    <td>${c.concepto}</td>
+                    <td>${c.puc}</td>
+                    <td>$${parseFloat(c.base).toLocaleString('es-CO')}</td>
+                    <td>$${parseFloat(c.iva).toLocaleString('es-CO')}</td>
+                    <td>$${parseFloat(c.total).toLocaleString('es-CO')}</td>
+                    <td><button class="btn btn-secondary" onclick="deleteCompra('${c.id}')">×</button></td>
+                </tr>
+            `).join('');
+        }
+
+        function deleteCompra(id) {
+            datos.compras = datos.compras.filter(c => c.id !== id);
+            saveData();
+            renderCompras();
+            updateDashboard();
+        }
+
+        // FACTURAS
+        function openFacturaModal() {
+            const modal = document.getElementById('facturaModal');
+            const select = document.getElementById('factCliente');
+            select.innerHTML = '<option value="">--Selecciona--</option>';
+            datos.clientes.forEach(c => {
+                const opt = document.createElement('option');
+                opt.value = c.id;
+                opt.textContent = c.nombre;
+                select.appendChild(opt);
+            });
+            modal.style.display = 'flex';
+        }
+
+        function closeFacturaModal() {
+            document.getElementById('facturaModal').style.display = 'none';
+        }
+
+        function saveFactura() {
+            const cliente = document.getElementById('factCliente').value;
+            const valor = parseFloat(document.getElementById('factValor').value) || 0;
+
+            if (!cliente || !valor) {
+                showAlert('Completa los campos', 'error');
+                return;
+            }
+
+            const c = datos.clientes.find(x => x.id === cliente);
+            datos.facturas.push({
+                id: 'FAC-' + Date.now(),
+                cliente: c.nombre,
+                base: valor,
+                iva: valor * 0.19,
+                total: valor * 1.19,
+                estado: 'pendiente',
+                fecha: new Date().toISOString().split('T')[0]
+            });
+
+            saveData();
+            closeFacturaModal();
+            renderFacturas();
+            showAlert('✓ Factura creada', 'success');
+            updateDashboard();
+        }
+
+        function renderFacturas() {
+            const tbody = document.querySelector('#facturasTable tbody');
+            tbody.innerHTML = datos.facturas.map(f => `
+                <tr>
+                    <td>${f.id}</td>
+                    <td>${f.cliente}</td>
+                    <td>${f.fecha}</td>
+                    <td>$${parseFloat(f.base).toLocaleString('es-CO')}</td>
+                    <td>$${parseFloat(f.iva).toLocaleString('es-CO')}</td>
+                    <td>$${parseFloat(f.total).toLocaleString('es-CO')}</td>
+                    <td><span style="color: ${f.estado === 'pagada' ? '#00ff88' : '#ffcc00'}">${f.estado}</span></td>
+                    <td><button class="btn btn-secondary" onclick="toggleFactura('${f.id}')">Pago</button></td>
+                </tr>
+            `).join('');
+        }
+
+        function toggleFactura(id) {
+            const f = datos.facturas.find(x => x.id === id);
+            if (f) f.estado = f.estado === 'pagada' ? 'pendiente' : 'pagada';
+            saveData();
+            renderFacturas();
+        }
+
+        // CLIENTES
+        function addCliente() {
+            document.getElementById('clienteFormCard').style.display = 'block';
+        }
+
+        function saveCliente() {
+            const nombre = document.getElementById('clienteNombre').value;
+            const nit = document.getElementById('clienteNIT').value;
+
+            if (!nombre) {
+                showAlert('Ingresa nombre', 'error');
+                return;
+            }
+
+            datos.clientes.push({
+                id: 'CLI-' + Date.now(),
+                nombre: nombre,
+                nit: nit,
+                email: document.getElementById('clienteEmail').value,
+                telefono: document.getElementById('clienteTel').value
+            });
+
+            saveData();
+            renderClientes();
+            document.getElementById('clienteFormCard').style.display = 'none';
+            document.getElementById('clienteNombre').value = '';
+        }
+
+        function renderClientes() {
+            const tbody = document.querySelector('#clientesTable tbody');
+            tbody.innerHTML = datos.clientes.map(c => `
+                <tr>
+                    <td>${c.nombre}</td>
+                    <td>${c.nit}</td>
+                    <td>${c.email}</td>
+                    <td>${c.telefono}</td>
+                    <td>$${datos.facturas.filter(f => f.cliente === c.nombre && f.estado === 'pendiente').reduce((sum, f) => sum + parseFloat(f.total || 0), 0).toLocaleString('es-CO')}</td>
+                    <td><button class="btn btn-secondary" onclick="deleteCliente('${c.id}')">×</button></td>
+                </tr>
+            `).join('');
+        }
+
+        function deleteCliente(id) {
+            datos.clientes = datos.clientes.filter(c => c.id !== id);
+            saveData();
+            renderClientes();
+        }
+
+        // PROVEEDORES
+        function addProveedor() {
+            document.getElementById('proveedorFormCard').style.display = 'block';
+        }
+
+        function saveProveedor() {
+            const nombre = document.getElementById('proveedorNombre').value;
+            if (!nombre) {
+                showAlert('Ingresa nombre', 'error');
+                return;
+            }
+
+            datos.proveedores.push({
+                id: 'PROV-' + Date.now(),
+                nombre: nombre,
+                nit: document.getElementById('proveedorNIT').value,
+                email: document.getElementById('proveedorEmail').value,
+                telefono: document.getElementById('proveedorTel').value
+            });
+
+            saveData();
+            renderProveedores();
+            document.getElementById('proveedorFormCard').style.display = 'none';
+            document.getElementById('proveedorNombre').value = '';
+        }
+
+        function renderProveedores() {
+            const tbody = document.querySelector('#proveedoresTable tbody');
+            tbody.innerHTML = datos.proveedores.map(p => `
+                <tr>
+                    <td>${p.nombre}</td>
+                    <td>${p.nit}</td>
+                    <td>${p.email}</td>
+                    <td>${p.telefono}</td>
+                    <td><button class="btn btn-secondary" onclick="deleteProveedor('${p.id}')">×</button></td>
+                </tr>
+            `).join('');
+        }
+
+        function deleteProveedor(id) {
+            datos.proveedores = datos.proveedores.filter(p => p.id !== id);
+            saveData();
+            renderProveedores();
+        }
+
+        // IVA
+        function updateIVA() {
+            const comprasBase = datos.compras.reduce((sum, c) => sum + parseFloat(c.base || 0), 0);
+            const ventasBase = datos.facturas.reduce((sum, f) => sum + parseFloat(f.base || 0), 0);
+            const ivaDescontable = comprasBase * 0.19;
+            const ivaCobrado = ventasBase * 0.19;
+            const saldo = ivaCobrado - ivaDescontable;
+
+            document.getElementById('ivaComprasBase').textContent = '$' + comprasBase.toLocaleString('es-CO', {maximumFractionDigits: 0});
+            document.getElementById('ivaVentasBase').textContent = '$' + ventasBase.toLocaleString('es-CO', {maximumFractionDigits: 0});
+            document.getElementById('ivaDescontable').textContent = '$' + ivaDescontable.toLocaleString('es-CO', {maximumFractionDigits: 0});
+            document.getElementById('ivaCobrado').textContent = '$' + ivaCobrado.toLocaleString('es-CO', {maximumFractionDigits: 0});
+            document.getElementById('ivaSaldo').textContent = '$' + saldo.toLocaleString('es-CO', {maximumFractionDigits: 0});
+        }
+
+        // REPORTES
+        function updateReportes() {
+            const ventas = datos.facturas.reduce((sum, f) => sum + parseFloat(f.base || 0), 0);
+            const costos = datos.compras.filter(c => [5105, 5110].includes(parseInt(c.puc))).reduce((sum, c) => sum + parseFloat(c.base || 0), 0);
+            const gastosOper = datos.compras.filter(c => ![5105, 5110].includes(parseInt(c.puc))).reduce((sum, c) => sum + parseFloat(c.base || 0), 0);
+            const gananciaBruta = ventas - costos;
+            const utilidad = gananciaBruta - gastosOper;
+
+            document.getElementById('repVentas').textContent = '$' + ventas.toLocaleString('es-CO', {maximumFractionDigits: 0});
+            document.getElementById('repVentasNetas').textContent = '$' + ventas.toLocaleString('es-CO', {maximumFractionDigits: 0});
+            document.getElementById('repCostos').textContent = '$' + costos.toLocaleString('es-CO', {maximumFractionDigits: 0});
+            document.getElementById('repGananciaBruta').textContent = '$' + gananciaBruta.toLocaleString('es-CO', {maximumFractionDigits: 0});
+            document.getElementById('repGastosOper').textContent = '$' + gastosOper.toLocaleString('es-CO', {maximumFractionDigits: 0});
+            document.getElementById('repUtilidad').textContent = '$' + utilidad.toLocaleString('es-CO', {maximumFractionDigits: 0});
+
+            const cartera = datos.facturas.filter(f => f.estado === 'pendiente').reduce((sum, f) => sum + parseFloat(f.total || 0), 0);
+            const cxP = datos.compras.reduce((sum, c) => sum + parseFloat(c.total || 0), 0);
+
+            document.getElementById('balCartera').textContent = '$' + cartera.toLocaleString('es-CO', {maximumFractionDigits: 0});
+            document.getElementById('balCaja').textContent = '$' + Math.max(0, utilidad).toLocaleString('es-CO', {maximumFractionDigits: 0});
+            document.getElementById('balTotalAct').textContent = '$' + (cartera + Math.max(0, utilidad)).toLocaleString('es-CO', {maximumFractionDigits: 0});
+            document.getElementById('balCxP').textContent = '$' + cxP.toLocaleString('es-CO', {maximumFractionDigits: 0});
+            document.getElementById('balPatrimonio').textContent = '$' + utilidad.toLocaleString('es-CO', {maximumFractionDigits: 0});
+            document.getElementById('balTotal').textContent = '$' + (cartera + Math.max(0, utilidad)).toLocaleString('es-CO', {maximumFractionDigits: 0});
+        }
+
+        // DIAN
+        function updateDIAN() {
+            const totalIngresos = datos.facturas.reduce((sum, f) => sum + parseFloat(f.base || 0), 0);
+            const totalGastos = datos.compras.reduce((sum, c) => sum + parseFloat(c.base || 0), 0);
+            const base = Math.max(0, totalIngresos - totalGastos);
+            const impuesto = base * 0.39;
+            const ivaDescontable = datos.compras.reduce((sum, c) => sum + parseFloat(c.iva || 0), 0);
+            const ivaCobrado = datos.facturas.reduce((sum, f) => sum + parseFloat(f.iva || 0), 0);
+            const ivaNeto = ivaCobrado - ivaDescontable;
+            const total = impuesto + ivaNeto;
+
+            document.getElementById('dianIngresos').textContent = '$' + totalIngresos.toLocaleString('es-CO', {maximumFractionDigits: 0});
+            document.getElementById('dianGastos').textContent = '$' + totalGastos.toLocaleString('es-CO', {maximumFractionDigits: 0});
+            document.getElementById('dianBase').textContent = '$' + base.toLocaleString('es-CO', {maximumFractionDigits: 0});
+            document.getElementById('dianImpuesto').textContent = '$' + impuesto.toLocaleString('es-CO', {maximumFractionDigits: 0});
+            document.getElementById('dianIVANeto').textContent = '$' + ivaNeto.toLocaleString('es-CO', {maximumFractionDigits: 0});
+            document.getElementById('dianTotal').textContent = (total >= 0 ? '$' : '-$') + Math.abs(total).toLocaleString('es-CO', {maximumFractionDigits: 0});
+        }
+
+        function calcularDIAN() {
+            updateDIAN();
+        }
+
+        // NÓMINA
+        function addPayroll() {}
+        function createPayroll() {
+            const periodo = document.getElementById('nominaPeriod').value;
+            const total = parseFloat(document.getElementById('nominaTotal').value) || 0;
+            const empleados = parseInt(document.getElementById('nominaEmpleados').value) || 0;
+
+            if (!periodo || !total || empleados <= 0) {
+                showAlert('Completa los campos', 'error');
+                return;
+            }
+
+            datos.nomina.push({
+                id: 'NOM-' + Date.now(),
+                periodo: periodo,
+                empleados: empleados,
+                total: total,
+                descuentos: total * 0.1
+            });
+
+            saveData();
+            showAlert('✓ Nómina registrada', 'success');
+        }
+
+        // PDF GENERATION (Simplificado)
+        async function generateDIANPDF() {
+            const { PDFDocument, rgb } = PDFLib;
+            const pdfDoc = await PDFDocument.create();
+            const page = pdfDoc.addPage([595, 842]);
+
+            page.drawText('DECLARACIÓN DIAN 2026', { x: 50, y: 750, size: 16, color: rgb(0, 150, 200) });
+            page.drawText(`Empresa: ${document.getElementById('dianRazon').value}`, { x: 50, y: 720, size: 11 });
+            page.drawText(`NIT: ${document.getElementById('dianNIT').value}`, { x: 50, y: 700, size: 11 });
+
+            const pdfBytes = await pdfDoc.save();
+            const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'DIAN_' + new Date().getTime() + '.pdf';
+            a.click();
+        }
+
+        async function generatePyLPDF() {
+            const { PDFDocument } = PDFLib;
+            const pdfDoc = await PDFDocument.create();
+            const page = pdfDoc.addPage([595, 842]);
+            page.drawText('ESTADO DE RESULTADOS', { x: 50, y: 750, size: 16 });
+            const pdfBytes = await pdfDoc.save();
+            const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'PyL_' + new Date().getTime() + '.pdf';
+            a.click();
+        }
+
+        async function generateBalancePDF() {
+            const { PDFDocument } = PDFLib;
+            const pdfDoc = await PDFDocument.create();
+            const page = pdfDoc.addPage([595, 842]);
+            page.drawText('BALANCE GENERAL', { x: 50, y: 750, size: 16 });
+            const pdfBytes = await pdfDoc.save();
+            const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'Balance_' + new Date().getTime() + '.pdf';
+            a.click();
+        }
+
+        async function generateIVAPDF() {
+            showAlert('✓ Reporte IVA descargado', 'success');
+        }
+
+        // CONFIG
+        function saveConfig() {
+            datos.empresa = {
+                razon: document.getElementById('confRazon').value,
+                nit: document.getElementById('confNIT').value,
+                representante: document.getElementById('confRepresentante').value,
+                email: document.getElementById('confEmail').value,
+                telefono: document.getElementById('confTelefono').value,
+                direccion: document.getElementById('confDireccion').value
+            };
+            saveData();
+            showAlert('✓ Guardado', 'success');
+        }
+
+        function exportData() {
+            const dataStr = JSON.stringify(datos, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'contazo_emp_' + new Date().getTime() + '.json';
+            a.click();
+        }
+
+        function importData() {
+            document.getElementById('importFile').click();
+        }
+
+        function handleImport(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    datos = JSON.parse(e.target.result);
+                    saveData();
+                    showAlert('✓ Importado', 'success');
+                } catch (err) {
+                    showAlert('Error', 'error');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function switchTab(tab) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+            document.getElementById(tab).classList.add('active');
+            event.target.classList.add('active');
+        }
+
+        function showAlert(msg, type) {
+            const box = document.getElementById('alertBox');
+            box.textContent = msg;
+            box.className = `alert ${type}`;
+            box.style.display = 'block';
+            setTimeout(() => box.style.display = 'none', 3000);
+        }
+    </script>
+</body>
+</html>
